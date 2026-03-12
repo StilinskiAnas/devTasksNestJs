@@ -1,0 +1,76 @@
+{
+  /* TypeScript Configuration for NestJS
+   * -----------------------------------
+   * NestJS relies heavily on TypeScript features like decorators and metadata reflection.
+   * This config enables those features and sets up strict type checking.
+   */
+  "compilerOptions": {
+    /* Module system: CommonJS is required for NestJS (Node.js runtime) */
+    "module": "commonjs",
+
+    /* Declaration files: generates .d.ts files for type information */
+    "declaration": true,
+
+    /* Remove comments from compiled JS to reduce bundle size */
+    "removeComments": true,
+
+    /* Decorators: CRITICAL for NestJS — enables @Controller(), @Injectable(), etc.
+     * NestJS uses TypeScript decorators extensively for dependency injection,
+     * route definitions, validation, and more. */
+    "emitDecoratorMetadata": true,
+    "experimentalDecorators": true,
+
+    /* Allow default imports from modules without a default export */
+    "allowSyntheticDefaultImports": true,
+
+    /* Compilation target: ES2021 provides modern JS features supported by Node 16+ */
+    "target": "ES2021",
+
+    /* Source maps for debugging: maps compiled JS back to TS source */
+    "sourceMap": true,
+
+    /* Output directory for compiled JavaScript files */
+    "outDir": "./dist",
+
+    /* Base directory for resolving non-relative module names */
+    "baseUrl": "./",
+
+    /* Path aliases: allows importing via @/ instead of relative paths
+     * Example: import { User } from '@/users/entities/user.entity'
+     * instead of: import { User } from '../../../users/entities/user.entity' */
+    "paths": {
+      "@/*": ["src/*"]
+    },
+
+    /* Incremental compilation: speeds up subsequent builds */
+    "incremental": true,
+
+    /* Skip type checking of declaration files for faster builds */
+    "skipLibCheck": true,
+
+    /* Strict mode: enables all strict type checking options
+     * - strictNullChecks: prevents null/undefined from being assigned to other types
+     * - strictFunctionTypes: ensures function parameter types are checked correctly
+     * - strictBindCallApply: checks bind, call, apply methods
+     * - noImplicitAny: errors on expressions with implied 'any' type */
+    "strict": true,
+
+    /* Disable strict property initialization for entities and DTOs.
+     * TypeORM entities and class-validator DTOs use decorators to define
+     * properties, so they don't need constructor initialization. */
+    "strictPropertyInitialization": false,
+
+    /* Additional strict checks */
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "forceConsistentCasingInFileNames": true,
+
+    /* Interop between CommonJS and ES Modules */
+    "esModuleInterop": true,
+
+    /* Resolve JSON modules (useful for importing package.json, etc.) */
+    "resolveJsonModule": true
+  },
+  "include": ["src/**/*"],
+  "exclude": ["node_modules", "dist", "test", "**/*.spec.ts"]
+}

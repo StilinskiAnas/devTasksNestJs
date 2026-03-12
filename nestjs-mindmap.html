@@ -1,0 +1,1639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NestJS Mind Map - DevTasks Project</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: #0a0e17;
+    color: #c9d1d9;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  #header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 100;
+    background: rgba(10, 14, 23, 0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid #1e2a3a;
+    padding: 10px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  #header h1 {
+    font-size: 18px;
+    font-weight: 600;
+    color: #e6edf3;
+    letter-spacing: -0.3px;
+  }
+
+  #header h1 span {
+    color: #e63946;
+    font-weight: 700;
+  }
+
+  #controls {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  #controls button {
+    background: #161b22;
+    color: #8b949e;
+    border: 1px solid #30363d;
+    padding: 6px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 500;
+    transition: all 0.15s;
+  }
+
+  #controls button:hover {
+    background: #1f2937;
+    color: #e6edf3;
+    border-color: #484f58;
+  }
+
+  #search-box {
+    background: #161b22;
+    color: #e6edf3;
+    border: 1px solid #30363d;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    width: 200px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  #search-box:focus {
+    border-color: #58a6ff;
+  }
+
+  #search-box::placeholder {
+    color: #484f58;
+  }
+
+  #legend {
+    position: fixed;
+    bottom: 16px;
+    left: 16px;
+    z-index: 100;
+    background: rgba(22, 27, 34, 0.95);
+    backdrop-filter: blur(12px);
+    border: 1px solid #30363d;
+    border-radius: 10px;
+    padding: 14px 18px;
+    font-size: 11px;
+    line-height: 1.8;
+  }
+
+  #legend h3 {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #8b949e;
+    margin-bottom: 6px;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  #tooltip {
+    position: fixed;
+    pointer-events: none;
+    background: rgba(22, 27, 34, 0.97);
+    backdrop-filter: blur(12px);
+    border: 1px solid #30363d;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 12px;
+    line-height: 1.5;
+    max-width: 360px;
+    z-index: 200;
+    opacity: 0;
+    transition: opacity 0.15s;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+  }
+
+  #tooltip .tt-title {
+    font-weight: 600;
+    color: #e6edf3;
+    margin-bottom: 4px;
+  }
+
+  #tooltip .tt-file {
+    color: #58a6ff;
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    font-size: 11px;
+  }
+
+  #tooltip .tt-desc {
+    color: #8b949e;
+    margin-top: 4px;
+  }
+
+  svg {
+    cursor: grab;
+  }
+
+  svg:active {
+    cursor: grabbing;
+  }
+
+  .link {
+    fill: none;
+    stroke-width: 1.5;
+    opacity: 0.5;
+    transition: opacity 0.2s, stroke-width 0.2s;
+  }
+
+  .link.highlight {
+    opacity: 1;
+    stroke-width: 2.5;
+  }
+
+  .node circle {
+    stroke-width: 2;
+    cursor: pointer;
+    transition: r 0.2s, stroke-width 0.2s;
+  }
+
+  .node circle:hover {
+    stroke-width: 3;
+  }
+
+  .node text {
+    font-size: 12px;
+    fill: #c9d1d9;
+    pointer-events: none;
+    font-weight: 500;
+  }
+
+  .node .count-badge {
+    font-size: 9px;
+    fill: #8b949e;
+    font-weight: 400;
+  }
+
+  .node.collapsed circle {
+    stroke-dasharray: 3 2;
+  }
+
+  .node.search-match circle {
+    stroke-width: 4 !important;
+    filter: drop-shadow(0 0 6px currentColor);
+  }
+
+  .node.search-match text {
+    fill: #fff !important;
+    font-weight: 700 !important;
+  }
+
+  .node.dimmed circle {
+    opacity: 0.2;
+  }
+
+  .node.dimmed text {
+    opacity: 0.2;
+  }
+
+  .link.dimmed {
+    opacity: 0.05 !important;
+  }
+
+  #breadcrumb {
+    position: fixed;
+    top: 50px;
+    left: 24px;
+    z-index: 100;
+    font-size: 11px;
+    color: #484f58;
+    padding: 6px 0;
+  }
+
+  #breadcrumb span {
+    color: #58a6ff;
+    cursor: pointer;
+  }
+
+  #breadcrumb span:hover {
+    text-decoration: underline;
+  }
+
+  #info-panel {
+    position: fixed;
+    top: 50px;
+    right: 0;
+    width: 320px;
+    bottom: 0;
+    background: rgba(13, 17, 23, 0.97);
+    border-left: 1px solid #1e2a3a;
+    padding: 20px;
+    z-index: 100;
+    overflow-y: auto;
+    transform: translateX(100%);
+    transition: transform 0.25s ease;
+  }
+
+  #info-panel.open {
+    transform: translateX(0);
+  }
+
+  #info-panel h2 {
+    font-size: 16px;
+    color: #e6edf3;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #1e2a3a;
+  }
+
+  #info-panel .info-section {
+    margin-bottom: 16px;
+  }
+
+  #info-panel .info-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #484f58;
+    margin-bottom: 4px;
+  }
+
+  #info-panel .info-value {
+    font-size: 13px;
+    color: #c9d1d9;
+    line-height: 1.6;
+  }
+
+  #info-panel .info-file {
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    font-size: 11px;
+    color: #58a6ff;
+    background: #161b22;
+    padding: 4px 8px;
+    border-radius: 4px;
+    display: inline-block;
+    margin-top: 2px;
+  }
+
+  #info-panel .info-children {
+    list-style: none;
+    padding: 0;
+  }
+
+  #info-panel .info-children li {
+    padding: 3px 0;
+    font-size: 12px;
+    color: #8b949e;
+    cursor: pointer;
+  }
+
+  #info-panel .info-children li:hover {
+    color: #58a6ff;
+  }
+
+  #info-panel .close-btn {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    background: none;
+    border: none;
+    color: #484f58;
+    font-size: 18px;
+    cursor: pointer;
+    padding: 4px;
+    line-height: 1;
+  }
+
+  #info-panel .close-btn:hover {
+    color: #e6edf3;
+  }
+
+  #minimap {
+    position: fixed;
+    bottom: 16px;
+    right: 16px;
+    width: 160px;
+    height: 120px;
+    background: rgba(22, 27, 34, 0.9);
+    border: 1px solid #30363d;
+    border-radius: 8px;
+    z-index: 100;
+    overflow: hidden;
+  }
+
+  #minimap .viewport {
+    stroke: #58a6ff;
+    stroke-width: 1;
+    fill: rgba(88, 166, 255, 0.08);
+  }
+</style>
+</head>
+<body>
+
+<div id="header">
+  <h1><span>NestJS</span> Mind Map &mdash; DevTasks Project</h1>
+  <div id="controls">
+    <input type="text" id="search-box" placeholder="Search nodes... (Ctrl+F)">
+    <button onclick="expandAll()">Expand All</button>
+    <button onclick="collapseAll()">Collapse All</button>
+    <button onclick="resetView()">Reset View</button>
+    <button onclick="togglePanel()">Info Panel</button>
+  </div>
+</div>
+
+<div id="breadcrumb"></div>
+
+<div id="tooltip">
+  <div class="tt-title"></div>
+  <div class="tt-file"></div>
+  <div class="tt-desc"></div>
+</div>
+
+<div id="legend">
+  <h3>Node Types</h3>
+  <div class="legend-item"><div class="legend-dot" style="background:#e63946"></div> Root / Framework</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#f4a261"></div> Core Concept</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#2a9d8f"></div> Module</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#58a6ff"></div> Component / Class</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#a78bfa"></div> Pattern / Concept</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#8b949e"></div> Detail / Leaf</div>
+  <br>
+  <div style="color:#484f58">Click node to expand/collapse</div>
+  <div style="color:#484f58">Double-click for details</div>
+  <div style="color:#484f58">Scroll to zoom, drag to pan</div>
+</div>
+
+<div id="info-panel">
+  <button class="close-btn" onclick="togglePanel()">&times;</button>
+  <h2 id="panel-title">Select a node</h2>
+  <div id="panel-content"></div>
+</div>
+
+<div id="minimap"><svg id="minimap-svg"></svg></div>
+
+<svg id="mindmap"></svg>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// MIND MAP DATA
+// ═══════════════════════════════════════════════════════════════
+const data = {
+  name: "NestJS",
+  desc: "A progressive Node.js framework for building efficient, scalable server-side applications. Built with TypeScript, inspired by Angular's architecture.",
+  type: "root",
+  children: [
+    {
+      name: "Core Architecture",
+      desc: "The foundational building blocks of every NestJS application.",
+      type: "concept",
+      children: [
+        {
+          name: "Bootstrap (main.ts)",
+          desc: "Application entry point. Creates the NestJS app, configures global middleware, Swagger, CORS, and starts listening.",
+          file: "src/main.ts",
+          type: "component",
+          children: [
+            { name: "NestFactory.create(AppModule)", desc: "Creates IoC container + HTTP server (Express by default).", type: "detail" },
+            { name: "Global Prefix: /api", desc: "All routes prefixed with /api. Health check excluded.", file: "src/main.ts:49", type: "detail" },
+            {
+              name: "Global ValidationPipe",
+              desc: "Validates ALL incoming DTOs using class-validator decorators.",
+              file: "src/main.ts:60",
+              type: "pattern",
+              children: [
+                { name: "whitelist: true", desc: "Strips properties without decorators in the DTO (security).", type: "detail" },
+                { name: "forbidNonWhitelisted: true", desc: "Throws error if unknown properties are sent.", type: "detail" },
+                { name: "transform: true", desc: "Auto-converts payloads to DTO instances. Enables @Type() decorators.", type: "detail" },
+                { name: "enableImplicitConversion", desc: "Converts primitive types automatically (string '1' -> number 1).", type: "detail" }
+              ]
+            },
+            { name: "CORS Configuration", desc: "Cross-Origin Resource Sharing. Configured via CORS_ORIGIN env var. Credentials enabled.", file: "src/main.ts:85", type: "detail" },
+            {
+              name: "Swagger / OpenAPI",
+              desc: "Auto-generated interactive API docs at /api/docs. Uses DocumentBuilder + SwaggerModule.",
+              file: "src/main.ts:98",
+              type: "pattern",
+              children: [
+                { name: "DocumentBuilder", desc: "Fluent API to configure title, description, version, auth schemes, tags.", type: "detail" },
+                { name: "Bearer Auth", desc: "JWT auth added to Swagger UI for testing protected endpoints.", type: "detail" },
+                { name: "API Tags", desc: "Auth, Users, Tasks, Categories, Tags, Comments, Notifications, Activity Log, Analytics, Health.", type: "detail" },
+                { name: "persistAuthorization", desc: "Remembers JWT token across page refreshes.", type: "detail" }
+              ]
+            },
+            { name: "Shutdown Hooks", desc: "enableShutdownHooks() for graceful cleanup of DB connections, WebSockets on SIGTERM/SIGINT.", file: "src/main.ts:142", type: "detail" },
+            { name: "app.listen(port)", desc: "Starts accepting HTTP connections on configured APP_PORT (default 3000).", type: "detail" }
+          ]
+        },
+        {
+          name: "Modules (@Module)",
+          desc: "Fundamental organizational unit. Every NestJS app has at least one module (AppModule). Modules organize code into cohesive blocks.",
+          type: "concept",
+          children: [
+            {
+              name: "Module Metadata",
+              desc: "The @Module() decorator accepts four properties.",
+              type: "pattern",
+              children: [
+                { name: "imports[]", desc: "Other modules whose exported providers are needed in this module.", type: "detail" },
+                { name: "controllers[]", desc: "Controllers that belong to this module (route handlers).", type: "detail" },
+                { name: "providers[]", desc: "Services/providers instantiated by the NestJS IoC injector.", type: "detail" },
+                { name: "exports[]", desc: "Providers available to other modules that import this one.", type: "detail" }
+              ]
+            },
+            {
+              name: "AppModule (Root)",
+              desc: "Top-level module that wires together all feature modules.",
+              file: "src/app.module.ts",
+              type: "module",
+              children: [
+                {
+                  name: "Infrastructure",
+                  type: "pattern",
+                  desc: "Foundation modules for config and database.",
+                  children: [
+                    { name: "ConfigModule", desc: "Global env var management with Joi validation. isGlobal: true makes ConfigService available everywhere.", file: "src/config/config.module.ts", type: "module" },
+                    { name: "DatabaseModule", desc: "TypeORM + PostgreSQL. Uses forRootAsync() with ConfigService injection. autoLoadEntities: true.", file: "src/database/database.module.ts", type: "module" }
+                  ]
+                },
+                {
+                  name: "Shared",
+                  type: "pattern",
+                  desc: "Cross-cutting concerns shared across all modules.",
+                  children: [
+                    { name: "CommonModule", desc: "Filters, Guards, Pipes, Interceptors, Custom Decorators.", type: "module" },
+                    { name: "MailModule", desc: "Nodemailer email service configured via env vars.", file: "src/mail/mail.module.ts", type: "module" },
+                    { name: "HealthModule", desc: "@nestjs/terminus health check endpoints at /health.", file: "src/health/health.module.ts", type: "module" }
+                  ]
+                },
+                {
+                  name: "Feature Modules",
+                  type: "pattern",
+                  desc: "Domain-specific business logic modules.",
+                  children: [
+                    { name: "UsersModule", desc: "User CRUD operations. Exports UsersService for other modules.", file: "src/users/users.module.ts", type: "module" },
+                    { name: "AuthModule", desc: "JWT authentication, Passport strategies, global JWT guard registration.", type: "module" },
+                    { name: "TasksModule", desc: "Core task CRUD + filtering. Imports Users, Categories, Tags modules.", file: "src/tasks/tasks.module.ts", type: "module" },
+                    { name: "CategoriesModule", desc: "Task category management.", file: "src/categories/categories.module.ts", type: "module" },
+                    { name: "TagsModule", desc: "Task tag management.", file: "src/tags/tags.module.ts", type: "module" },
+                    { name: "CommentsModule", desc: "Task comments (nested under tasks).", file: "src/comments/comments.module.ts", type: "module" },
+                    { name: "ActivityLogModule", desc: "Audit trail via interceptor-based logging.", file: "src/activity-log/activity-log.module.ts", type: "module" },
+                    { name: "NotificationsModule", desc: "Real-time WebSocket notifications + cron jobs.", file: "src/notifications/notifications.module.ts", type: "module" },
+                    { name: "AnalyticsModule", desc: "Dashboard & reporting with aggregation queries.", file: "src/analytics/analytics.module.ts", type: "module" }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          name: "Dependency Injection",
+          desc: "NestJS has a built-in IoC (Inversion of Control) container that manages class instantiation and dependency resolution.",
+          type: "concept",
+          children: [
+            { name: "@Injectable()", desc: "Marks a class as a provider that can be managed by the NestJS IoC container.", type: "pattern" },
+            { name: "Constructor Injection", desc: "Dependencies declared in constructor: constructor(private readonly tasksService: TasksService).", type: "pattern" },
+            { name: "Provider Tokens", desc: "APP_GUARD, APP_FILTER, APP_INTERCEPTOR, APP_PIPE for global registration.", type: "pattern" },
+            { name: "@InjectRepository()", desc: "Injects TypeORM repository instances: @InjectRepository(Task) private repo: Repository<Task>.", type: "pattern" },
+            { name: "@Inject()", desc: "Inject by custom token when type-based injection isn't sufficient.", type: "pattern" }
+          ]
+        },
+        {
+          name: "Application Lifecycle",
+          desc: "NestJS has well-defined lifecycle hooks that fire in a specific order.",
+          type: "concept",
+          children: [
+            { name: "1. Module Init", desc: "Resolve all dependencies, instantiate providers.", type: "detail" },
+            { name: "2. onModuleInit()", desc: "Called after all modules are initialized.", type: "detail" },
+            { name: "3. onApplicationBootstrap()", desc: "Called after all modules are bootstrapped.", type: "detail" },
+            { name: "4. Listen for connections", desc: "HTTP server starts accepting requests.", type: "detail" },
+            { name: "5. onModuleDestroy()", desc: "Called when app.close() is triggered.", type: "detail" },
+            { name: "6. beforeApplicationShutdown()", desc: "Called before shutdown completes.", type: "detail" },
+            { name: "7. onApplicationShutdown()", desc: "Final cleanup hook. Receives signal (SIGTERM, etc.).", type: "detail" }
+          ]
+        }
+      ]
+    },
+    {
+      name: "Request Pipeline",
+      desc: "The lifecycle of an HTTP request through NestJS, from arrival to response.",
+      type: "concept",
+      children: [
+        {
+          name: "1. Middleware",
+          desc: "Express-compatible functions that run FIRST, before any NestJS processing. Have access to req, res, next().",
+          type: "component",
+          children: [
+            { name: "RequestLoggingMiddleware", desc: "Logs incoming requests: method, URL, IP, user-agent. Calls next() to continue.", file: "src/common/middleware/request-logging.middleware.ts", type: "component" },
+            { name: "vs Interceptors", desc: "Middleware logs INCOMING request. LoggingInterceptor logs COMPLETED request with timing.", type: "detail" }
+          ]
+        },
+        {
+          name: "2. Guards",
+          desc: "Authorization gate. Can allow or block a request. Return true/false from canActivate().",
+          type: "component",
+          children: [
+            {
+              name: "JwtAuthGuard (Global)",
+              desc: "Registered as APP_GUARD. ALL routes require JWT by default. Checks @Public() metadata to skip auth.",
+              file: "src/auth/guards/jwt-auth.guard.ts",
+              type: "component",
+              children: [
+                { name: "Reflector", desc: "Reads metadata set by decorators. getAllAndOverride() checks handler then class.", type: "detail" },
+                { name: "@Public() check", desc: "If IS_PUBLIC_KEY metadata found, skip JWT validation and allow through.", type: "detail" },
+                { name: "Passport delegation", desc: "If not public, delegates to AuthGuard('jwt') which triggers JwtStrategy.", type: "detail" }
+              ]
+            },
+            { name: "LocalAuthGuard", desc: "Applied only to POST /auth/login. Triggers LocalStrategy for email/password validation.", file: "src/auth/guards/local-auth.guard.ts", type: "component" },
+            { name: "JwtRefreshGuard", desc: "Applied only to POST /auth/refresh. Validates refresh tokens with different secret.", file: "src/auth/guards/jwt-refresh.guard.ts", type: "component" },
+            { name: "RolesGuard", desc: "Per-method guard. Reads @Roles() metadata and compares with request.user.role.", type: "component" }
+          ]
+        },
+        {
+          name: "3. Interceptors",
+          desc: "Wrap route handler execution (before + after). Use RxJS operators to transform the response observable.",
+          type: "component",
+          children: [
+            {
+              name: "TransformInterceptor",
+              desc: "Wraps ALL responses in consistent envelope: { data, statusCode, timestamp }.",
+              file: "src/common/interceptors/transform.interceptor.ts",
+              type: "component",
+              children: [
+                { name: "next.handle()", desc: "Returns Observable of the route handler's return value.", type: "detail" },
+                { name: "RxJS map()", desc: "Transforms each emitted value into the envelope format.", type: "detail" }
+              ]
+            },
+            { name: "LoggingInterceptor", desc: "Before: logs request start. After: logs response time + status code.", file: "src/common/interceptors/logging.interceptor.ts", type: "component" },
+            { name: "TimeoutInterceptor", desc: "Cancels request processing if it exceeds the configured time limit.", file: "src/common/interceptors/timeout.interceptor.ts", type: "component" }
+          ]
+        },
+        {
+          name: "4. Pipes",
+          desc: "Transform or validate data before it reaches the route handler.",
+          type: "component",
+          children: [
+            {
+              name: "ValidationPipe (Global)",
+              desc: "Uses class-validator decorators on DTOs to validate incoming data. Set globally in main.ts.",
+              type: "component",
+              children: [
+                { name: "@IsString()", desc: "Validates that the value is a string.", type: "detail" },
+                { name: "@IsEnum(TaskStatus)", desc: "Validates against enum values.", type: "detail" },
+                { name: "@IsOptional()", desc: "Marks field as optional.", type: "detail" },
+                { name: "@IsUUID()", desc: "Validates UUID format.", type: "detail" },
+                { name: "@IsArray()", desc: "Validates that value is an array.", type: "detail" }
+              ]
+            },
+            { name: "ParseUUIDPipe", desc: "Built-in pipe. Validates route params are valid UUIDs: @Param('id', ParseUUIDPipe).", file: "src/common/pipes/parse-uuid.pipe.ts", type: "component" }
+          ]
+        },
+        {
+          name: "5. Controllers",
+          desc: "Route handlers. Map HTTP requests to service methods. Use decorators for routing, docs, and parameter extraction.",
+          type: "component",
+          children: [
+            {
+              name: "Route Decorators",
+              type: "pattern",
+              desc: "Define HTTP method and path for each handler.",
+              children: [
+                { name: "@Controller('tasks')", desc: "Base route: /api/tasks. All methods in this class are under this path.", type: "detail" },
+                { name: "@Get() / @Post() / @Patch() / @Delete()", desc: "HTTP method decorators. Can specify sub-paths: @Get(':id').", type: "detail" },
+                { name: "@HttpCode(HttpStatus.OK)", desc: "Override default status code. POST defaults to 201, override to 200 for login.", type: "detail" }
+              ]
+            },
+            {
+              name: "Parameter Decorators",
+              type: "pattern",
+              desc: "Extract data from the incoming request.",
+              children: [
+                { name: "@Body()", desc: "Request body, parsed and validated as DTO.", type: "detail" },
+                { name: "@Param('id')", desc: "Route parameters from URL.", type: "detail" },
+                { name: "@Query()", desc: "Query string parameters. FilterTasksDto for filtering/pagination.", type: "detail" },
+                { name: "@CurrentUser()", desc: "Custom decorator. Extracts request.user (ActiveUser) set by JwtStrategy.", file: "src/common/decorators/current-user.decorator.ts", type: "detail" },
+                { name: "@Req()", desc: "Raw Express Request object. Used in login to access req.user from Passport.", type: "detail" }
+              ]
+            },
+            {
+              name: "TasksController",
+              desc: "Full CRUD + filtering + assignment for tasks.",
+              file: "src/tasks/tasks.controller.ts",
+              type: "component",
+              children: [
+                { name: "POST /api/tasks", desc: "Create task. Uses @Body() CreateTaskDto + @CurrentUser().", type: "detail" },
+                { name: "GET /api/tasks", desc: "List with filters. Uses @Query() FilterTasksDto (status, priority, search, pagination).", type: "detail" },
+                { name: "GET /api/tasks/:id", desc: "Get by ID. Uses @Param('id', ParseUUIDPipe).", type: "detail" },
+                { name: "PATCH /api/tasks/:id", desc: "Update task. Uses @Body() UpdateTaskDto.", type: "detail" },
+                { name: "PATCH /api/tasks/:id/assign", desc: "Assign task to user. Separate endpoint for common workflow.", type: "detail" },
+                { name: "DELETE /api/tasks/:id", desc: "Soft-delete. Uses TypeORM softRemove() with @DeleteDateColumn.", type: "detail" }
+              ]
+            },
+            {
+              name: "AuthController",
+              desc: "Authentication endpoints. Mix of public and protected routes.",
+              file: "src/auth/auth.controller.ts",
+              type: "component",
+              children: [
+                { name: "POST /auth/register", desc: "@Public(). Creates user, returns token pair + user info.", type: "detail" },
+                { name: "POST /auth/login", desc: "@Public() + @UseGuards(LocalAuthGuard). Validates credentials via Passport.", type: "detail" },
+                { name: "POST /auth/refresh", desc: "@Public() + @UseGuards(JwtRefreshGuard). Token rotation.", type: "detail" },
+                { name: "POST /auth/logout", desc: "Protected (requires JWT). Revokes refresh token(s).", type: "detail" },
+                { name: "GET /auth/verify-email", desc: "@Public(). Email verification endpoint.", type: "detail" }
+              ]
+            }
+          ]
+        },
+        {
+          name: "6. Services",
+          desc: "@Injectable() classes containing business logic. Injected into controllers via constructor.",
+          type: "component",
+          children: [
+            { name: "TasksService", desc: "Task CRUD, filtering with query builder, assignment, soft delete.", type: "component" },
+            { name: "AuthService", desc: "Registration, login, token generation, refresh rotation, logout.", file: "src/auth/auth.service.ts", type: "component" },
+            { name: "UsersService", desc: "User CRUD, findByEmail, password management.", type: "component" },
+            { name: "NotificationsService", desc: "Create/read notifications, mark as read, call gateway for real-time.", type: "component" },
+            { name: "ActivityLogService", desc: "Log actions: entity type, action, user, timestamp.", type: "component" },
+            { name: "AnalyticsService", desc: "Aggregation queries for dashboard data.", type: "component" }
+          ]
+        },
+        {
+          name: "7. Exception Filters",
+          desc: "Catch errors at any point and format them into consistent error responses.",
+          type: "component",
+          children: [
+            {
+              name: "HttpExceptionFilter",
+              desc: "@Catch(HttpException). Formats errors: { statusCode, message, timestamp, path, method }.",
+              file: "src/common/filters/http-exception.filter.ts",
+              type: "component",
+              children: [
+                { name: "ArgumentsHost", desc: "Wrapper around handler arguments. switchToHttp() for HTTP context.", type: "detail" },
+                { name: "5xx logging", desc: "Server errors logged with stack trace.", type: "detail" },
+                { name: "4xx logging", desc: "Client errors logged as warnings.", type: "detail" }
+              ]
+            },
+            { name: "AllExceptionsFilter", desc: "@Catch() with no argument. Catches everything including non-HTTP errors.", file: "src/common/filters/all-exceptions.filter.ts", type: "component" }
+          ]
+        }
+      ]
+    },
+    {
+      name: "Data Layer",
+      desc: "TypeORM integration with PostgreSQL for data persistence, entities, relationships, and migrations.",
+      type: "concept",
+      children: [
+        {
+          name: "TypeORM Integration",
+          desc: "NestJS provides @nestjs/typeorm for seamless TypeORM integration.",
+          type: "component",
+          children: [
+            {
+              name: "DatabaseModule",
+              desc: "Configures TypeORM connection using forRootAsync() with ConfigService injection.",
+              file: "src/database/database.module.ts",
+              type: "module",
+              children: [
+                { name: "forRootAsync()", desc: "Async config via useFactory + inject. Receives ConfigService to read env vars.", type: "detail" },
+                { name: "autoLoadEntities: true", desc: "Auto-registers entities from forFeature() calls in any module.", type: "detail" },
+                { name: "synchronize (dev only)", desc: "Auto-creates/updates tables from entities. NEVER use in production.", type: "detail" }
+              ]
+            },
+            { name: "forFeature([Entity])", desc: "Registers entity repositories in a feature module. Enables @InjectRepository().", type: "pattern" }
+          ]
+        },
+        {
+          name: "Entities",
+          desc: "TypeORM entities map to database tables. Decorated with @Entity(), columns with @Column().",
+          type: "component",
+          children: [
+            {
+              name: "Task Entity",
+              desc: "Central entity. Demonstrates ALL major TypeORM relationship types.",
+              file: "src/tasks/entities/task.entity.ts",
+              type: "component",
+              children: [
+                { name: "@PrimaryGeneratedColumn('uuid')", desc: "Auto-generated UUID primary key.", type: "detail" },
+                { name: "@Column({ type: 'enum' })", desc: "PostgreSQL enum columns for status and priority.", type: "detail" },
+                { name: "@ManyToOne -> User (creator)", desc: "FK: creator_id. eager: true auto-loads the creator.", type: "detail" },
+                { name: "@ManyToOne -> User (assignee)", desc: "FK: assignee_id. nullable: true (task may be unassigned).", type: "detail" },
+                { name: "@ManyToOne -> Category", desc: "FK: category_id. nullable: true.", type: "detail" },
+                { name: "@ManyToMany -> Tag[]", desc: "@JoinTable('task_tags') creates pivot table with task_id + tag_id.", type: "detail" },
+                { name: "@DeleteDateColumn", desc: "Soft delete support. softRemove() sets timestamp instead of deleting row.", type: "detail" },
+                { name: "@CreateDateColumn / @UpdateDateColumn", desc: "Auto-managed timestamps.", type: "detail" }
+              ]
+            },
+            { name: "User Entity", desc: "id, email, firstName, lastName, password, role. @BeforeInsert hashes password with bcrypt.", type: "component" },
+            { name: "Category Entity", desc: "id, name, description, color.", file: "src/categories/entities/category.entity.ts", type: "component" },
+            { name: "Tag Entity", desc: "id, name, color.", file: "src/tags/entities/tag.entity.ts", type: "component" },
+            { name: "Comment Entity", desc: "id, content. @ManyToOne(Task), @ManyToOne(User).", file: "src/comments/entities/comment.entity.ts", type: "component" },
+            { name: "RefreshToken Entity", desc: "id, token, userId, expiresAt, isRevoked.", file: "src/auth/entities/refresh-token.entity.ts", type: "component" },
+            { name: "Notification Entity", desc: "id, type, message, userId, isRead.", file: "src/notifications/entities/notification.entity.ts", type: "component" },
+            { name: "ActivityLog Entity", desc: "id, action, entityType, entityId, userId, timestamp.", file: "src/activity-log/entities/activity-log.entity.ts", type: "component" }
+          ]
+        },
+        {
+          name: "Relationships",
+          desc: "TypeORM supports all standard SQL relationships via decorators.",
+          type: "pattern",
+          children: [
+            { name: "@ManyToOne", desc: "FK on the 'many' side. Task has many-to-one with User, Category.", type: "detail" },
+            { name: "@OneToMany", desc: "Inverse side. No FK column created. Defined on User for tasks, Comment for task.", type: "detail" },
+            { name: "@ManyToMany + @JoinTable", desc: "Creates pivot table. Only ONE side has @JoinTable (the owning side).", type: "detail" },
+            { name: "@JoinColumn", desc: "Specifies FK column name: @JoinColumn({ name: 'creator_id' }).", type: "detail" },
+            { name: "eager: true", desc: "Automatically loads the relation when querying the entity.", type: "detail" }
+          ]
+        },
+        {
+          name: "DTOs",
+          desc: "Data Transfer Objects define the shape of data for input validation and API documentation.",
+          type: "component",
+          children: [
+            { name: "CreateTaskDto", desc: "title (required), description, status, priority, categoryId, tagIds, dueDate.", file: "src/tasks/dto/create-task.dto.ts", type: "component" },
+            { name: "UpdateTaskDto", desc: "Extends PartialType(CreateTaskDto). All fields optional.", file: "src/tasks/dto/update-task.dto.ts", type: "component" },
+            { name: "FilterTasksDto", desc: "status, priority, assigneeId, search, dueDateFrom/To, tagIds, sortBy, sortOrder, page, limit.", file: "src/tasks/dto/filter-tasks.dto.ts", type: "component" },
+            { name: "PaginationQueryDto", desc: "Reusable page + limit with defaults and validation.", file: "src/common/dto/pagination-query.dto.ts", type: "component" },
+            { name: "PaginatedResponseDto", desc: "{ data[], total, page, limit, totalPages } envelope.", file: "src/common/dto/paginated-response.dto.ts", type: "component" },
+            { name: "PartialType()", desc: "NestJS mapped type. Creates a new DTO with all properties optional.", type: "pattern" }
+          ]
+        },
+        {
+          name: "Transactions",
+          desc: "Ensure atomicity for multi-step database operations.",
+          type: "pattern",
+          children: [
+            { name: "QueryRunner", desc: "DataSource.createQueryRunner() for manual transaction control.", type: "detail" },
+            { name: "connect() -> startTransaction()", desc: "Begin the transaction.", type: "detail" },
+            { name: "queryRunner.manager.save()", desc: "Execute operations within the transaction.", type: "detail" },
+            { name: "commitTransaction()", desc: "Commit if all operations succeed.", type: "detail" },
+            { name: "rollbackTransaction()", desc: "Rollback in catch block if anything fails.", type: "detail" },
+            { name: "release()", desc: "Always release the QueryRunner in finally block.", type: "detail" },
+            { name: "Example: Token Rotation", desc: "AuthService.refreshTokens() atomically revokes old + creates new token.", file: "src/auth/auth.service.ts:156", type: "detail" }
+          ]
+        },
+        {
+          name: "Migrations",
+          desc: "Safe, version-controlled database schema changes for production.",
+          type: "pattern",
+          children: [
+            { name: "ormconfig.ts", desc: "DataSource config for TypeORM CLI.", file: "ormconfig.ts", type: "detail" },
+            { name: "migration:generate", desc: "Auto-generates migration from entity changes.", type: "detail" },
+            { name: "migration:run", desc: "Applies pending migrations.", type: "detail" },
+            { name: "migration:revert", desc: "Rolls back the last migration.", type: "detail" }
+          ]
+        }
+      ]
+    },
+    {
+      name: "Security & Auth",
+      desc: "Authentication (who are you?) and Authorization (what can you do?) using Passport.js and JWT.",
+      type: "concept",
+      children: [
+        {
+          name: "Authentication (AuthN)",
+          desc: "Verifying user identity. 'Who are you?'",
+          type: "component",
+          children: [
+            {
+              name: "Passport.js Strategies",
+              desc: "Passport defines HOW to authenticate. NestJS wraps it with @nestjs/passport.",
+              type: "pattern",
+              children: [
+                {
+                  name: "JwtStrategy",
+                  desc: "Validates JWT tokens from Authorization header. Returns ActiveUser to request.user.",
+                  file: "src/auth/strategies/jwt.strategy.ts",
+                  type: "component",
+                  children: [
+                    { name: "ExtractJwt.fromAuthHeaderAsBearerToken()", desc: "Extracts token from 'Authorization: Bearer <token>' header.", type: "detail" },
+                    { name: "secretOrKey", desc: "JWT_SECRET from env. Must match the secret used when signing.", type: "detail" },
+                    { name: "validate(payload)", desc: "Called after JWT verified. Checks user exists. Returns { id, email, role }.", type: "detail" }
+                  ]
+                },
+                {
+                  name: "LocalStrategy",
+                  desc: "Validates email + password from request body. Used only on login endpoint.",
+                  file: "src/auth/strategies/local.strategy.ts",
+                  type: "component"
+                },
+                { name: "JwtRefreshStrategy", desc: "Validates refresh tokens with JWT_REFRESH_SECRET. Used for token rotation.", file: "src/auth/strategies/jwt-refresh.strategy.ts", type: "component" }
+              ]
+            },
+            {
+              name: "Token Flow",
+              desc: "Access token (15min) + Refresh token (7 days) pattern.",
+              type: "pattern",
+              children: [
+                { name: "Register", desc: "Create user -> hash password -> generate token pair -> store refresh in DB.", type: "detail" },
+                { name: "Login", desc: "LocalStrategy validates -> generate token pair -> return with user info.", type: "detail" },
+                { name: "Refresh", desc: "Validate refresh token -> revoke old (transaction) -> issue new pair.", type: "detail" },
+                { name: "Logout", desc: "Revoke specific refresh token, or ALL tokens (logout from all devices).", type: "detail" }
+              ]
+            }
+          ]
+        },
+        {
+          name: "Authorization (AuthZ)",
+          desc: "Checking permissions. 'What can you do?'",
+          type: "component",
+          children: [
+            { name: "Global JWT Guard", desc: "APP_GUARD: all routes protected by default. 'Secure by default' principle.", type: "pattern" },
+            { name: "@Public() Decorator", desc: "Opts out of global JWT guard. SetMetadata('isPublic', true).", file: "src/common/decorators/public.decorator.ts", type: "component" },
+            { name: "@Roles() Decorator", desc: "Sets required roles: @Roles(UserRole.ADMIN). SetMetadata('roles', [...]).", file: "src/common/decorators/roles.decorator.ts", type: "component" },
+            { name: "RolesGuard", desc: "Reads @Roles() metadata via Reflector, compares with request.user.role.", type: "component" },
+            {
+              name: "User Roles",
+              desc: "Enum defining permission levels.",
+              type: "pattern",
+              children: [
+                { name: "USER", desc: "Regular user. Can manage own tasks.", type: "detail" },
+                { name: "MANAGER", desc: "Can manage team tasks.", type: "detail" },
+                { name: "ADMIN", desc: "Full access to all resources.", type: "detail" }
+              ]
+            }
+          ]
+        },
+        {
+          name: "Custom Decorators",
+          desc: "Reusable decorators that encapsulate common patterns.",
+          type: "pattern",
+          children: [
+            { name: "@Public()", desc: "Mark route as publicly accessible (no JWT).", file: "src/common/decorators/public.decorator.ts", type: "detail" },
+            { name: "@Roles(...)", desc: "Restrict route to specific user roles.", file: "src/common/decorators/roles.decorator.ts", type: "detail" },
+            { name: "@CurrentUser()", desc: "Parameter decorator. Extracts request.user (ActiveUser) set by JwtStrategy.", file: "src/common/decorators/current-user.decorator.ts", type: "detail" },
+            { name: "@LogActivity()", desc: "Marks controller method for automatic audit logging.", file: "src/activity-log/decorators/log-activity.decorator.ts", type: "detail" }
+          ]
+        },
+        {
+          name: "Security Measures",
+          desc: "Defense-in-depth security practices.",
+          type: "pattern",
+          children: [
+            { name: "bcrypt password hashing", desc: "Passwords hashed with salt rounds before storage.", type: "detail" },
+            { name: "Short-lived access tokens", desc: "15-minute expiry limits exposure window.", type: "detail" },
+            { name: "Refresh token rotation", desc: "Old token revoked on refresh. Prevents token reuse attacks.", type: "detail" },
+            { name: "DB-stored refresh tokens", desc: "Revocable at any time. Server-side control.", type: "detail" },
+            { name: "Input validation", desc: "whitelist + forbidNonWhitelisted strips/rejects unknown fields.", type: "detail" },
+            { name: "Soft delete", desc: "@DeleteDateColumn preserves data integrity. Records never truly deleted.", type: "detail" }
+          ]
+        }
+      ]
+    },
+    {
+      name: "Real-Time & Extras",
+      desc: "WebSockets, scheduling, health checks, documentation, and observability features.",
+      type: "concept",
+      children: [
+        {
+          name: "WebSockets (Socket.IO)",
+          desc: "Real-time bidirectional communication using @nestjs/websockets.",
+          type: "component",
+          children: [
+            {
+              name: "NotificationsGateway",
+              desc: "WebSocket server for real-time notification delivery.",
+              file: "src/notifications/notifications.gateway.ts",
+              type: "component",
+              children: [
+                { name: "@WebSocketGateway()", desc: "Creates Socket.IO server alongside HTTP server. Namespace: /notifications.", type: "detail" },
+                { name: "@WebSocketServer()", desc: "Injects the Socket.IO Server instance for emitting events.", type: "detail" },
+                { name: "handleConnection()", desc: "JWT auth during handshake. Extracts token, verifies, joins user room.", type: "detail" },
+                { name: "handleDisconnect()", desc: "Cleanup on client disconnect.", type: "detail" },
+                { name: "@SubscribeMessage('markAsRead')", desc: "Listens for client events. Returns acknowledgment.", type: "detail" },
+                { name: "sendNotificationToUser()", desc: "server.to('user:id').emit() for targeted delivery.", type: "detail" },
+                { name: "broadcastNotification()", desc: "server.emit() for system-wide announcements.", type: "detail" }
+              ]
+            },
+            {
+              name: "Room Pattern",
+              desc: "Each user gets room 'user:<id>'. Enables targeted notifications without broadcasting.",
+              type: "pattern"
+            }
+          ]
+        },
+        {
+          name: "Scheduling",
+          desc: "@nestjs/schedule for cron jobs and periodic tasks.",
+          type: "component",
+          children: [
+            { name: "@Cron()", desc: "Decorator for cron-based scheduling.", type: "detail" },
+            { name: "Use cases", desc: "Cleanup expired tokens, send due-date reminders, generate reports.", type: "detail" }
+          ]
+        },
+        {
+          name: "Health Checks",
+          desc: "@nestjs/terminus for application health monitoring.",
+          file: "src/health/health.controller.ts",
+          type: "component",
+          children: [
+            { name: "GET /health", desc: "Excluded from /api prefix. Returns health status.", type: "detail" },
+            { name: "Database check", desc: "Verifies PostgreSQL connectivity.", type: "detail" }
+          ]
+        },
+        {
+          name: "Activity Logging",
+          desc: "Audit trail system using custom decorator + interceptor pattern.",
+          type: "component",
+          children: [
+            { name: "@LogActivity('task')", desc: "SetMetadata decorator marks methods for logging.", file: "src/activity-log/decorators/log-activity.decorator.ts", type: "detail" },
+            { name: "ActivityLogInterceptor", desc: "Reads metadata, logs action/entity/user after handler completes.", type: "detail" },
+            { name: "ActivityLog Entity", desc: "Stores: action, entityType, entityId, userId, timestamp.", file: "src/activity-log/entities/activity-log.entity.ts", type: "detail" }
+          ]
+        },
+        {
+          name: "Email (Nodemailer)",
+          desc: "MailModule wraps Nodemailer for sending emails.",
+          file: "src/mail/mail.module.ts",
+          type: "component",
+          children: [
+            { name: "SMTP configuration", desc: "Host, port, user, pass from environment variables.", type: "detail" },
+            { name: "Use cases", desc: "Email verification, password reset, task assignment notifications.", type: "detail" }
+          ]
+        },
+        {
+          name: "Analytics",
+          desc: "Dashboard and reporting endpoints with aggregation queries.",
+          file: "src/analytics/analytics.module.ts",
+          type: "component",
+          children: [
+            { name: "AnalyticsService", desc: "Complex TypeORM queries: GROUP BY status, COUNT by user, date ranges.", file: "src/analytics/analytics.service.ts", type: "detail" },
+            { name: "AnalyticsController", desc: "Exposes dashboard data endpoints.", file: "src/analytics/analytics.controller.ts", type: "detail" }
+          ]
+        },
+        {
+          name: "Configuration",
+          desc: "Environment-based configuration with validation.",
+          type: "component",
+          children: [
+            { name: "ConfigModule (Global)", desc: "@nestjs/config with isGlobal: true. ConfigService available everywhere.", file: "src/config/config.module.ts", type: "module" },
+            { name: "Joi Validation", desc: "Schema validates ALL required env vars at startup. Fail-fast on missing config.", file: "src/config/config.validation.ts", type: "detail" },
+            { name: ".env.example", desc: "Template showing all required environment variables.", file: ".env.example", type: "detail" },
+            { name: "expandVariables", desc: "Allows ${VAR} syntax in .env files.", type: "detail" }
+          ]
+        },
+        {
+          name: "Testing",
+          desc: "Unit tests and E2E integration tests.",
+          type: "component",
+          children: [
+            { name: "Unit Tests (Jest)", desc: "Service-level tests with mocked dependencies.", type: "pattern",
+              children: [
+                { name: "tasks.service.spec.ts", desc: "Tests TasksService methods with mocked repositories.", file: "src/tasks/tasks.service.spec.ts", type: "detail" },
+                { name: "users.service.spec.ts", desc: "Tests UsersService with mocked repository.", file: "src/users/users.service.spec.ts", type: "detail" }
+              ]
+            },
+            { name: "E2E Tests (Supertest)", desc: "Full integration tests against running app.", type: "pattern",
+              children: [
+                { name: "auth.e2e-spec.ts", desc: "Tests register, login, refresh, logout flows end-to-end.", file: "test/auth.e2e-spec.ts", type: "detail" },
+                { name: "tasks.e2e-spec.ts", desc: "Tests task CRUD + filtering with real database.", file: "test/tasks.e2e-spec.ts", type: "detail" },
+                { name: "test-utils.ts", desc: "Shared test helpers: create test app, seed data, auth helpers.", file: "test/test-utils.ts", type: "detail" }
+              ]
+            },
+            { name: "@nestjs/testing", desc: "Test.createTestingModule() for creating isolated test modules.", type: "detail" }
+          ]
+        },
+        {
+          name: "DevOps",
+          desc: "Docker, scripts, and tooling configuration.",
+          type: "component",
+          children: [
+            { name: "docker-compose.yml", desc: "PostgreSQL container for local development.", file: "docker-compose.yml", type: "detail" },
+            { name: "nest-cli.json", desc: "NestJS CLI configuration for build and generate commands.", file: "nest-cli.json", type: "detail" },
+            { name: "ESLint + Prettier", desc: "Code linting and formatting configuration.", type: "detail" },
+            { name: "TypeScript", desc: "Strict TypeScript configuration with path aliases.", type: "detail" }
+          ]
+        }
+      ]
+    }
+  ]
+};
+
+// ═══════════════════════════════════════════════════════════════
+// COLOR SCHEME
+// ═══════════════════════════════════════════════════════════════
+const colors = {
+  root:      { fill: '#e63946', stroke: '#ff6b6b', text: '#fff', link: '#e63946' },
+  concept:   { fill: '#f4a261', stroke: '#f4c794', text: '#fff', link: '#f4a261' },
+  module:    { fill: '#2a9d8f', stroke: '#52c7b8', text: '#fff', link: '#2a9d8f' },
+  component: { fill: '#58a6ff', stroke: '#79c0ff', text: '#fff', link: '#58a6ff' },
+  pattern:   { fill: '#a78bfa', stroke: '#c4b5fd', text: '#fff', link: '#a78bfa' },
+  detail:    { fill: '#8b949e', stroke: '#adb5bd', text: '#fff', link: '#484f58' },
+};
+
+// ═══════════════════════════════════════════════════════════════
+// SVG SETUP
+// ═══════════════════════════════════════════════════════════════
+const width = window.innerWidth;
+const height = window.innerHeight;
+
+const svg = document.getElementById('mindmap');
+svg.setAttribute('width', width);
+svg.setAttribute('height', height);
+
+// Zoom + pan group
+let currentTransform = { x: width / 2, y: height / 2, k: 0.75 };
+const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+g.setAttribute('id', 'main-group');
+svg.appendChild(g);
+applyTransform();
+
+const linkGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+const nodeGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+g.appendChild(linkGroup);
+g.appendChild(nodeGroup);
+
+// ═══════════════════════════════════════════════════════════════
+// TREE LAYOUT
+// ═══════════════════════════════════════════════════════════════
+let nodeId = 0;
+
+function initTree(source) {
+  nodeId = 0;
+  assignIds(source);
+  // Start with first two levels expanded
+  collapseDeep(source, 2);
+}
+
+function assignIds(node, depth = 0) {
+  node._id = nodeId++;
+  node._depth = depth;
+  if (node.children) {
+    node.children.forEach(c => assignIds(c, depth + 1));
+  }
+}
+
+function collapseDeep(node, maxDepth) {
+  if (node.children) {
+    node.children.forEach(c => collapseDeep(c, maxDepth));
+    if (node._depth >= maxDepth) {
+      node._children = node.children;
+      node.children = null;
+    }
+  }
+}
+
+function getVisibleNodes(node, list = []) {
+  list.push(node);
+  if (node.children) {
+    node.children.forEach(c => getVisibleNodes(c, list));
+  }
+  return list;
+}
+
+function layoutTree(root) {
+  // Simple tree layout algorithm
+  const nodes = [];
+  const links = [];
+
+  function computeSubtreeSize(node) {
+    if (!node.children || node.children.length === 0) {
+      node._subtreeSize = 1;
+      return 1;
+    }
+    let total = 0;
+    node.children.forEach(c => { total += computeSubtreeSize(c); });
+    node._subtreeSize = total;
+    return total;
+  }
+
+  computeSubtreeSize(root);
+
+  const hSpacing = 260;
+  const vSpacing = 34;
+
+  function layout(node, x, yStart, yEnd) {
+    const y = (yStart + yEnd) / 2;
+    node._x = x;
+    node._y = y;
+    nodes.push(node);
+
+    if (node.children && node.children.length > 0) {
+      const totalSize = node._subtreeSize;
+      let currentY = yStart;
+
+      node.children.forEach(child => {
+        const childPortion = (child._subtreeSize / totalSize) * (yEnd - yStart);
+        layout(child, x + hSpacing, currentY, currentY + childPortion);
+        links.push({ source: node, target: child });
+        currentY += childPortion;
+      });
+    }
+  }
+
+  const totalH = root._subtreeSize * vSpacing;
+  layout(root, 0, -totalH / 2, totalH / 2);
+
+  return { nodes, links };
+}
+
+// ═══════════════════════════════════════════════════════════════
+// RENDERING
+// ═══════════════════════════════════════════════════════════════
+function render() {
+  const { nodes, links } = layoutTree(data);
+
+  // Clear
+  linkGroup.innerHTML = '';
+  nodeGroup.innerHTML = '';
+
+  // Draw links
+  links.forEach(link => {
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    const sx = link.source._x;
+    const sy = link.source._y;
+    const tx = link.target._x;
+    const ty = link.target._y;
+    const mx = (sx + tx) / 2;
+
+    path.setAttribute('d', `M${sx},${sy} C${mx},${sy} ${mx},${ty} ${tx},${ty}`);
+    path.setAttribute('class', 'link');
+    path.setAttribute('stroke', colors[link.target.type]?.link || '#484f58');
+    path.dataset.sourceId = link.source._id;
+    path.dataset.targetId = link.target._id;
+    linkGroup.appendChild(path);
+  });
+
+  // Draw nodes
+  nodes.forEach(node => {
+    const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    group.setAttribute('class', 'node' + (node._children ? ' collapsed' : ''));
+    group.setAttribute('transform', `translate(${node._x},${node._y})`);
+    group.dataset.id = node._id;
+    group.dataset.name = node.name.toLowerCase();
+
+    const color = colors[node.type] || colors.detail;
+    const radius = node.type === 'root' ? 14 : node.type === 'concept' ? 10 : node._children ? 7 : 5;
+
+    // Circle
+    const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    circle.setAttribute('r', radius);
+    circle.setAttribute('fill', node._children ? '#0a0e17' : color.fill);
+    circle.setAttribute('stroke', color.stroke);
+    circle.style.color = color.stroke;
+    group.appendChild(circle);
+
+    // Collapsed indicator (child count)
+    if (node._children) {
+      const badge = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      badge.textContent = node._children.length;
+      badge.setAttribute('class', 'count-badge');
+      badge.setAttribute('text-anchor', 'middle');
+      badge.setAttribute('dy', '3.5');
+      badge.setAttribute('fill', color.stroke);
+      badge.style.fontSize = '9px';
+      group.appendChild(badge);
+    }
+
+    // Label
+    const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    const labelText = node.name.length > 38 ? node.name.slice(0, 36) + '...' : node.name;
+    text.textContent = labelText;
+    text.setAttribute('x', radius + 8);
+    text.setAttribute('dy', '4');
+    text.setAttribute('fill', color.text === '#fff' && node.type === 'detail' ? '#8b949e' : '#c9d1d9');
+
+    if (node.type === 'root') {
+      text.style.fontSize = '18px';
+      text.style.fontWeight = '700';
+      text.setAttribute('fill', '#e6edf3');
+    } else if (node.type === 'concept') {
+      text.style.fontSize = '14px';
+      text.style.fontWeight = '600';
+      text.setAttribute('fill', '#e6edf3');
+    } else if (node.type === 'module') {
+      text.style.fontStyle = 'italic';
+    }
+
+    group.appendChild(text);
+
+    // File indicator
+    if (node.file) {
+      const fileIcon = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      const textLen = labelText.length * 7.5;
+      fileIcon.setAttribute('cx', radius + 8 + textLen + 10);
+      fileIcon.setAttribute('cy', 0);
+      fileIcon.setAttribute('r', 3);
+      fileIcon.setAttribute('fill', '#58a6ff');
+      fileIcon.setAttribute('opacity', '0.5');
+      group.appendChild(fileIcon);
+    }
+
+    // Events
+    circle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleNode(node);
+    });
+
+    group.addEventListener('dblclick', (e) => {
+      e.stopPropagation();
+      showNodeInfo(node);
+    });
+
+    group.addEventListener('mouseenter', (e) => {
+      showTooltip(e, node);
+      highlightPath(node);
+    });
+
+    group.addEventListener('mouseleave', () => {
+      hideTooltip();
+      clearHighlight();
+    });
+
+    nodeGroup.appendChild(group);
+  });
+
+  updateMinimap(nodes, links);
+  applySearch();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// INTERACTIONS
+// ═══════════════════════════════════════════════════════════════
+function toggleNode(node) {
+  if (node.children) {
+    node._children = node.children;
+    node.children = null;
+  } else if (node._children) {
+    node.children = node._children;
+    node._children = null;
+  }
+  render();
+}
+
+function expandAll() {
+  expandRecursive(data);
+  render();
+}
+
+function expandRecursive(node) {
+  if (node._children) {
+    node.children = node._children;
+    node._children = null;
+  }
+  if (node.children) {
+    node.children.forEach(expandRecursive);
+  }
+}
+
+function collapseAll() {
+  collapseRecursive(data);
+  data.children = data._children || data.children;
+  data._children = null;
+  render();
+}
+
+function collapseRecursive(node) {
+  if (node.children) {
+    node.children.forEach(collapseRecursive);
+    node._children = node.children;
+    node.children = null;
+  }
+}
+
+function resetView() {
+  currentTransform = { x: width / 2, y: height / 2, k: 0.75 };
+  applyTransform();
+  initTree(data);
+  render();
+}
+
+function showTooltip(event, node) {
+  const tooltip = document.getElementById('tooltip');
+  tooltip.querySelector('.tt-title').textContent = node.name;
+  tooltip.querySelector('.tt-file').textContent = node.file || '';
+  tooltip.querySelector('.tt-desc').textContent = node.desc || '';
+
+  const x = event.clientX + 15;
+  const y = event.clientY + 15;
+  tooltip.style.left = Math.min(x, width - 380) + 'px';
+  tooltip.style.top = Math.min(y, height - 120) + 'px';
+  tooltip.style.opacity = '1';
+}
+
+function hideTooltip() {
+  document.getElementById('tooltip').style.opacity = '0';
+}
+
+function highlightPath(node) {
+  // Find ancestor path
+  const path = [];
+  findPath(data, node._id, path);
+  const pathIds = new Set(path.map(n => n._id));
+
+  document.querySelectorAll('.node').forEach(el => {
+    if (!pathIds.has(parseInt(el.dataset.id))) {
+      el.classList.add('dimmed');
+    }
+  });
+
+  document.querySelectorAll('.link').forEach(el => {
+    const sid = parseInt(el.dataset.sourceId);
+    const tid = parseInt(el.dataset.targetId);
+    if (pathIds.has(sid) && pathIds.has(tid)) {
+      el.classList.add('highlight');
+    } else {
+      el.classList.add('dimmed');
+    }
+  });
+
+  // Update breadcrumb
+  const bc = document.getElementById('breadcrumb');
+  bc.innerHTML = path.map(n => `<span>${n.name}</span>`).join(' > ');
+}
+
+function clearHighlight() {
+  document.querySelectorAll('.node.dimmed').forEach(el => el.classList.remove('dimmed'));
+  document.querySelectorAll('.link.dimmed').forEach(el => el.classList.remove('dimmed'));
+  document.querySelectorAll('.link.highlight').forEach(el => el.classList.remove('highlight'));
+  document.getElementById('breadcrumb').innerHTML = '';
+}
+
+function findPath(node, targetId, path) {
+  path.push(node);
+  if (node._id === targetId) return true;
+  const children = node.children || node._children || [];
+  for (const child of children) {
+    if (findPath(child, targetId, path)) return true;
+  }
+  path.pop();
+  return false;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// INFO PANEL
+// ═══════════════════════════════════════════════════════════════
+function togglePanel() {
+  document.getElementById('info-panel').classList.toggle('open');
+}
+
+function showNodeInfo(node) {
+  const panel = document.getElementById('info-panel');
+  panel.classList.add('open');
+  document.getElementById('panel-title').textContent = node.name;
+
+  let html = '';
+
+  if (node.desc) {
+    html += `<div class="info-section"><div class="info-label">Description</div><div class="info-value">${node.desc}</div></div>`;
+  }
+
+  if (node.file) {
+    html += `<div class="info-section"><div class="info-label">File</div><div class="info-file">${node.file}</div></div>`;
+  }
+
+  html += `<div class="info-section"><div class="info-label">Type</div><div class="info-value">${node.type}</div></div>`;
+
+  const allChildren = node.children || node._children || [];
+  if (allChildren.length > 0) {
+    html += `<div class="info-section"><div class="info-label">Children (${allChildren.length})</div><ul class="info-children">`;
+    allChildren.forEach(c => {
+      const dot = colors[c.type] || colors.detail;
+      html += `<li><span style="color:${dot.fill}">&#9679;</span> ${c.name}</li>`;
+    });
+    html += '</ul></div>';
+  }
+
+  // Count all descendants
+  let totalDescendants = 0;
+  function countAll(n) {
+    const ch = n.children || n._children || [];
+    totalDescendants += ch.length;
+    ch.forEach(countAll);
+  }
+  countAll(node);
+  if (totalDescendants > 0) {
+    html += `<div class="info-section"><div class="info-label">Total Descendants</div><div class="info-value">${totalDescendants}</div></div>`;
+  }
+
+  document.getElementById('panel-content').innerHTML = html;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// SEARCH
+// ═══════════════════════════════════════════════════════════════
+const searchBox = document.getElementById('search-box');
+let searchTerm = '';
+
+searchBox.addEventListener('input', (e) => {
+  searchTerm = e.target.value.toLowerCase().trim();
+  if (searchTerm.length > 1) {
+    // Auto-expand nodes that contain matches
+    expandMatching(data, searchTerm);
+    render();
+  } else {
+    applySearch();
+  }
+});
+
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
+    e.preventDefault();
+    searchBox.focus();
+  }
+  if (e.key === 'Escape') {
+    searchBox.value = '';
+    searchTerm = '';
+    searchBox.blur();
+    applySearch();
+  }
+});
+
+function expandMatching(node, term) {
+  let hasMatch = node.name.toLowerCase().includes(term) ||
+                 (node.desc && node.desc.toLowerCase().includes(term)) ||
+                 (node.file && node.file.toLowerCase().includes(term));
+
+  const children = node._children || node.children || [];
+  children.forEach(c => {
+    if (expandMatching(c, term)) hasMatch = true;
+  });
+
+  if (hasMatch && node._children) {
+    node.children = node._children;
+    node._children = null;
+  }
+
+  return hasMatch;
+}
+
+function applySearch() {
+  if (!searchTerm || searchTerm.length < 2) {
+    document.querySelectorAll('.node.search-match').forEach(el => el.classList.remove('search-match'));
+    return;
+  }
+
+  document.querySelectorAll('.node').forEach(el => {
+    const name = el.dataset.name || '';
+    if (name.includes(searchTerm)) {
+      el.classList.add('search-match');
+    } else {
+      el.classList.remove('search-match');
+    }
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// ZOOM & PAN
+// ═══════════════════════════════════════════════════════════════
+function applyTransform() {
+  g.setAttribute('transform', `translate(${currentTransform.x},${currentTransform.y}) scale(${currentTransform.k})`);
+}
+
+svg.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const delta = e.deltaY > 0 ? 0.92 : 1.08;
+  const newK = Math.max(0.15, Math.min(3, currentTransform.k * delta));
+
+  // Zoom toward mouse position
+  const rect = svg.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+
+  currentTransform.x = mx - (mx - currentTransform.x) * (newK / currentTransform.k);
+  currentTransform.y = my - (my - currentTransform.y) * (newK / currentTransform.k);
+  currentTransform.k = newK;
+
+  applyTransform();
+  updateMinimapViewport();
+}, { passive: false });
+
+let isDragging = false;
+let dragStart = { x: 0, y: 0 };
+
+svg.addEventListener('mousedown', (e) => {
+  if (e.target === svg || e.target === g) {
+    isDragging = true;
+    dragStart = { x: e.clientX - currentTransform.x, y: e.clientY - currentTransform.y };
+  }
+});
+
+window.addEventListener('mousemove', (e) => {
+  if (isDragging) {
+    currentTransform.x = e.clientX - dragStart.x;
+    currentTransform.y = e.clientY - dragStart.y;
+    applyTransform();
+    updateMinimapViewport();
+  }
+});
+
+window.addEventListener('mouseup', () => { isDragging = false; });
+
+// ═══════════════════════════════════════════════════════════════
+// MINIMAP
+// ═══════════════════════════════════════════════════════════════
+function updateMinimap(nodes, links) {
+  const mmSvg = document.getElementById('minimap-svg');
+  mmSvg.setAttribute('width', 160);
+  mmSvg.setAttribute('height', 120);
+  mmSvg.innerHTML = '';
+
+  if (nodes.length === 0) return;
+
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  nodes.forEach(n => {
+    if (n._x < minX) minX = n._x;
+    if (n._x > maxX) maxX = n._x;
+    if (n._y < minY) minY = n._y;
+    if (n._y > maxY) maxY = n._y;
+  });
+
+  const pad = 40;
+  const rangeX = (maxX - minX) || 1;
+  const rangeY = (maxY - minY) || 1;
+  const scaleX = (160 - pad) / rangeX;
+  const scaleY = (120 - pad) / rangeY;
+  const scale = Math.min(scaleX, scaleY);
+  const offX = (160 - rangeX * scale) / 2;
+  const offY = (120 - rangeY * scale) / 2;
+
+  // Draw mini links
+  links.forEach(link => {
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    line.setAttribute('x1', (link.source._x - minX) * scale + offX);
+    line.setAttribute('y1', (link.source._y - minY) * scale + offY);
+    line.setAttribute('x2', (link.target._x - minX) * scale + offX);
+    line.setAttribute('y2', (link.target._y - minY) * scale + offY);
+    line.setAttribute('stroke', '#30363d');
+    line.setAttribute('stroke-width', '0.5');
+    mmSvg.appendChild(line);
+  });
+
+  // Draw mini nodes
+  nodes.forEach(node => {
+    const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    c.setAttribute('cx', (node._x - minX) * scale + offX);
+    c.setAttribute('cy', (node._y - minY) * scale + offY);
+    c.setAttribute('r', node.type === 'root' ? 3 : 1.5);
+    c.setAttribute('fill', (colors[node.type] || colors.detail).fill);
+    mmSvg.appendChild(c);
+  });
+
+  // Viewport rect
+  const vp = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+  vp.setAttribute('class', 'viewport');
+  vp.id = 'mm-viewport';
+  mmSvg.appendChild(vp);
+
+  mmSvg._mmData = { minX, minY, scale, offX, offY };
+  updateMinimapViewport();
+}
+
+function updateMinimapViewport() {
+  const vp = document.getElementById('mm-viewport');
+  const mmSvg = document.getElementById('minimap-svg');
+  if (!vp || !mmSvg._mmData) return;
+
+  const { minX, minY, scale, offX, offY } = mmSvg._mmData;
+
+  // Viewport in tree coordinates
+  const vpLeft = -currentTransform.x / currentTransform.k;
+  const vpTop = -currentTransform.y / currentTransform.k;
+  const vpW = width / currentTransform.k;
+  const vpH = height / currentTransform.k;
+
+  vp.setAttribute('x', (vpLeft - minX) * scale + offX);
+  vp.setAttribute('y', (vpTop - minY) * scale + offY);
+  vp.setAttribute('width', vpW * scale);
+  vp.setAttribute('height', vpH * scale);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════════
+initTree(data);
+render();
+
+// Handle window resize
+window.addEventListener('resize', () => {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  svg.setAttribute('width', w);
+  svg.setAttribute('height', h);
+});
+</script>
+</body>
+</html>

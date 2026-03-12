@@ -1,0 +1,17 @@
+{
+  /* Build-specific TypeScript Configuration
+   * ----------------------------------------
+   * Extends the base tsconfig.json but excludes files that shouldn't
+   * be compiled for production (tests, dist output, config files).
+   * Used by the 'nest build' command via nest-cli.json.
+   */
+  "extends": "./tsconfig.json",
+  "exclude": [
+    "node_modules",
+    "dist",
+    "test",
+    "**/*spec.ts",
+    "**/*e2e-spec.ts",
+    "ormconfig.ts"
+  ]
+}

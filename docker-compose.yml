@@ -1,0 +1,69 @@
+# =============================================================================
+# Docker Compose — Development Database Services
+# =============================================================================
+# This file defines the external services needed to run the DevTasks API locally.
+#
+# Usage:
+#   docker-compose up -d        Start all services in the background
+#   docker-compose down         Stop and remove containers
+#   docker-compose down -v      Stop and remove containers + volumes (deletes data!)
+#   docker-compose logs -f db   Follow PostgreSQL logs
+#
+# Why Docker Compose?
+# -------------------
+# Instead of installing PostgreSQL directly on your machine, Docker Compose
+# lets you spin up isolated, reproducible database instances. Every developer
+# gets the exact same setup regardless of their OS.
+# =============================================================================
+
+version: '3.8'
+
+services:
+  # ---------------------------------------------------------------------------
+  # PostgreSQL 16 — Primary Database
+  # ---------------------------------------------------------------------------
+  db:
+    image: postgres:16-alpine
+    container_name: devtasks_postgres
+    restart: unless-stopped
+    environment:
+      # These must match the DB_* values in your .env file
+      POSTGRES_USER: devtasks
+      POSTGRES_PASSWORD: devtasks_password
+      POSTGRES_DB: devtasks_db
+    ports:
+      # Maps container port 5432 to host port 5432
+      # Access via: localhost:5432
+      - '5432:5432'
+    volumes:
+      # Named volume persists data across container restarts
+      # Without this, all data would be lost when the container is removed
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U devtasks -d devtasks_db']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ---------------------------------------------------------------------------
+  # pgAdmin 4 — Database Management UI
+  # ---------------------------------------------------------------------------
+  # Optional: provides a web-based interface for managing PostgreSQL
+  # Access at: http://localhost:5050
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: devtasks_pgadmin
+    restart: unless-stopped
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@devtasks.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+    ports:
+      - '5050:80'
+    depends_on:
+      db:
+        condition: service_healthy
+
+# Named volumes persist data independently of container lifecycle
+volumes:
+  pgdata:
+    driver: local
